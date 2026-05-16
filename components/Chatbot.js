@@ -3,25 +3,25 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, X, Send, Bot } from "lucide-react";
 
-const RESPONSES = [
-  { pattern: /register|rsvp|sign up|join/i, reply: "To register for an event, go to the Student Dashboard and click the **RSVP Now** button on any event card. You'll be instantly registered! 🎉" },
-  { pattern: /event|find|discover/i, reply: "Head to your **Student Dashboard** to see all live events. You can filter by Hackathon, Workshop, or Fest categories! 🔍" },
-  { pattern: /college|create|add|post/i, reply: "College admins can create events from the **College Dashboard**. Fill in the event details and it goes live instantly! 🏫" },
-  { pattern: /login|signup|account/i, reply: "Click **Login** or **Get Started** in the top navbar. During signup, choose your role — Student or College Admin. 🔐" },
-  { pattern: /notification|alert/i, reply: "You'll get instant notifications whenever a new event is posted by a college near you! 🔔" },
-  { pattern: /attendee|people|count/i, reply: "The attendee count updates in **real-time** on every event card. Watch it grow as students RSVP! 📈" },
-  { pattern: /help|hi|hello|hey/i, reply: "Hey there! 👋 I'm QueueBot. Ask me anything about events, RSVP, dashboards, or how QueueSense works!" },
-  { pattern: /bye|goodbye|thanks/i, reply: "Happy to help! 😊 Enjoy discovering events on QueueSense!" },
-];
+// const RESPONSES = [
+//   { pattern: /register|rsvp|sign up|join/i, reply: "To register for an event, go to the Student Dashboard and click the **RSVP Now** button on any event card. You'll be instantly registered! 🎉" },
+//   { pattern: /event|find|discover/i, reply: "Head to your **Student Dashboard** to see all live events. You can filter by Hackathon, Workshop, or Fest categories! 🔍" },
+//   { pattern: /college|create|add|post/i, reply: "College admins can create events from the **College Dashboard**. Fill in the event details and it goes live instantly! 🏫" },
+//   { pattern: /login|signup|account/i, reply: "Click **Login** or **Get Started** in the top navbar. During signup, choose your role — Student or College Admin. 🔐" },
+//   { pattern: /notification|alert/i, reply: "You'll get instant notifications whenever a new event is posted by a college near you! 🔔" },
+//   { pattern: /attendee|people|count/i, reply: "The attendee count updates in **real-time** on every event card. Watch it grow as students RSVP! 📈" },
+//   { pattern: /help|hi|hello|hey/i, reply: "Hey there! 👋 I'm QueueBot. Ask me anything about events, RSVP, dashboards, or how QueueSense works!" },
+//   { pattern: /bye|goodbye|thanks/i, reply: "Happy to help! 😊 Enjoy discovering events on QueueSense!" },
+// ];
 
-const DEFAULT_REPLY = "I'm not sure about that. Try asking: 'How to RSVP?', 'Where are events?', or 'How to create an event?' 🤖";
+// const DEFAULT_REPLY = "I'm not sure about that. Try asking: 'How to RSVP?', 'Where are events?', or 'How to create an event?' 🤖";
 
-function getReply(input) {
-  for (const { pattern, reply } of RESPONSES) {
-    if (pattern.test(input)) return reply;
-  }
-  return DEFAULT_REPLY;
-}
+// function getReply(input) {
+//   for (const { pattern, reply } of RESPONSES) {
+//     if (pattern.test(input)) return reply;
+//   }
+//   return DEFAULT_REPLY;
+// }
 
 export default function Chatbot() {
   const [open, setOpen] = useState(false);
@@ -35,12 +35,51 @@ export default function Chatbot() {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const send = () => {
+  const send = async () => {
     if (!input.trim()) return;
-    const userMsg = { from: "user", text: input };
-    const botMsg = { from: "bot", text: getReply(input) };
-    setMessages((prev) => [...prev, userMsg, botMsg]);
+    
+    const userInput = input;
+    
+    const userMsg = {
+      from: "user",
+      text: userInput,
+    };
+  
+    setMessages((prev) => [...prev, userMsg]);
+  
     setInput("");
+  
+    try {
+      const res = await fetch("/api/chatbot", {
+        method: "POST",
+      
+        headers: {
+          "Content-Type": "application/json",
+        },
+      
+        body: JSON.stringify({
+          message: userInput,
+        }),
+      });
+    
+      const data = await res.json();
+    
+      const botMsg = {
+        from: "bot",
+        text: data.reply,
+      };
+    
+      setMessages((prev) => [...prev, botMsg]);
+    
+    } catch (error) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          from: "bot",
+          text: "AI server error.",
+        },
+      ]);
+    }
   };
 
   return (

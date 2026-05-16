@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -10,6 +10,10 @@ export default function Navbar() {
   const { user, userProfile, logout } = useAuth();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -17,7 +21,7 @@ export default function Navbar() {
   };
 
   const dashLink = userProfile?.role === "college" ? "/college" : "/student";
-
+  if (!mounted) return null;
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 px-6 py-4"
       style={{ background: "rgba(8,12,20,0.8)", backdropFilter: "blur(20px)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>

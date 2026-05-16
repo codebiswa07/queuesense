@@ -21,11 +21,11 @@ export default function SignupPage() {
     setLoading(true);
     try {
       await signup(form.email, form.password, form.name, form.role);
-      toast.success("Account created! Welcome to QueueSense 🎉");
+      toast.success("Account created! Verification email sent 📧\n Check mail in your SPAM folder or UPDATE section");
       router.push(form.role === "college" ? "/college" : "/student");
     } catch (err) {
       if (err.code === "auth/email-already-in-use") toast.error("Email already in use");
-      else toast.error("Failed to create account");
+      else toast.error(err.message);
     }
     setLoading(false);
   };

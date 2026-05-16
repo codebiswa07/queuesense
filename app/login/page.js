@@ -28,7 +28,15 @@ export default function LoginPage() {
       toast.success("Welcome back!");
       router.push(role === "college" ? "/college" : "/student");
     } catch (err) {
-      toast.error("Invalid credentials. Please try again.");
+          if (err.code === "auth/email-not-verified") {
+          toast.error("Please verify your email");
+        }
+        else if (err.code === "auth/invalid-credential") {
+          toast.error("Invalid email or password");
+        }
+        else {
+          toast.error(err.message);
+        }
     }
     setLoading(false);
   };

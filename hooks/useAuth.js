@@ -6,6 +6,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
+  sendEmailVerification,
 } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 
@@ -35,21 +36,68 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (email, password) => {
-    const cred = await signInWithEmailAndPassword(auth, email, password);
+    const cred = await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+  
+    // Reload latest user data
+    await cred.user.reload();
+  
+    // Check verification
+    if (!cred.user.emailVerified) {
+    
+      await signOut(auth);
+    
+      const error = new Error("Email not verified");
+      error.code = "auth/email-not-verified";
+    
+      throw error;
+    }
+  
+    // Load Firestore profile
     const docRef = doc(db, "users", cred.user.uid);
     const docSnap = await getDoc(docRef);
+  
     if (docSnap.exists()) {
       setUserProfile(docSnap.data());
     }
+  
     return cred;
   };
 
   const signup = async (email, password, name, role) => {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    const profile = { name, email, role, createdAt: serverTimestamp() };
-    await setDoc(doc(db, "users", cred.user.uid), profile);
-    setUserProfile(profile);
-    return cred;
+    try {
+      // FIRST create account
+      const cred = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+
+      // THEN send verification email
+      await sendEmailVerification(cred.user, { url: "http://localhost:3000/verify", handleCodeInApp: false,});
+
+      // User profile
+      const profile = {
+        name,
+        email,
+        role,
+        createdAt: serverTimestamp(),
+      };
+
+      // Save to Firestore
+      await setDoc(doc(db, "users", cred.user.uid), profile);
+
+      setUserProfile(profile);
+
+      return cred;
+
+    } catch (error) {
+      console.error("Signup Error:", error);
+      throw error;
+    }
   };
 
   const logout = () => signOut(auth);
